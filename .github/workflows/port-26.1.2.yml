@@ -115,13 +115,14 @@ jobs:
           client_text = client_initializer.read_text()
           # Strip the optional diagnostic command as one complete Java statement.
           # Weather sync and rendering continue through networking and tick events.
-          start = client_text.find("        ClientCommandRegistrationCallback.EVENT.register(")
+          start = client_text.find("ClientCommandRegistrationCallback.EVENT.register(")
           if start >= 0:
-              end_marker = "        })));"
-              end = client_text.find(end_marker, start)
-              if end < 0:
-                  raise RuntimeError("Could not find the end of the client debug command")
-              client_text = client_text[:start] + client_text[end + len(end_marker):]
+              # The optional debug command is the final statement in this initializer.
+              # Keep the method and class closing braces, dropping only that last statement.
+              end = client_text.rfind("\\n    }")
+              if end < start:
+                  raise RuntimeError("Could not safely isolate the final client debug command")
+              client_text = client_text[:start].rstrip() + client_text[end:]
           removed_imports = {
               "import com.mojang.brigadier.builder.LiteralArgumentBuilder;",
               "import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;",
@@ -183,7 +184,10 @@ jobs:
               )
               if module == "client":
                   text = text.replace("evaluationDependsOn(':server')", "")
-                  text = text.replace("    compileOnly project(':server')\\n", "")
+                  text = "\\n".join(
+                      line for line in text.splitlines()
+                      if "compileOnly project(':server')" not in line
+                  ) + "\\n"
               build.write_text(text)
 
           for relative in (
