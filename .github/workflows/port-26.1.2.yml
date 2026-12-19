@@ -227,9 +227,9 @@ jobs:
           Client requirements: Java 25, Fabric Loader 0.19.4+, and Fabric API
           for Minecraft 26.1.2.
 
-          For 26.1.2 clients to join a 1.21.11 Fabric server, install a compatible
-          ViaFabric release on the 1.21.11 server. ViaVersion handles newer-client
-          to older-server protocol translation.
+          For 26.1.2 clients to join the older 1.21.11 server, install ViaFabricPlus
+          4.5.2 (or a newer release that still supports 26.1.2) on the 26.1.2 client.
+          Download: https://modrinth.com/mod/viafabricplus/version/4.5.2
           """
           (root / "README.md").write_text(readme)
           PY
@@ -308,11 +308,10 @@ jobs:
           Do NOT install a 26.1.2 East Weather core JAR on this server.
 
           VERSION TRANSLATION:
-          Install a ViaFabric build compatible with Minecraft 1.21.11 on the
-          Fabric server. Its ViaVersion component allows newer clients to connect
-          to older servers. Use the 1.14-1.21 ViaFabric release line for 1.21.11.
-          ViaFabric is not a guarantee for every modded server; modded registry
-          synchronization can limit protocol translation.
+          Install ViaFabricPlus 4.5.2 (or a newer build that still supports 26.1.2)
+          on the 26.1.2 client. This is a client-side protocol translator for joining
+          older servers. Download:
+          https://modrinth.com/mod/viafabricplus/version/4.5.2
 
           CLIENT (FRIEND USING 26.1.2):
           Install east-weather-client-1.4.0-mc26.1.2.jar in the client mods folder.
