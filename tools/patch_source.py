@@ -28,13 +28,11 @@ if "private final WeatherRegionManager regions;" not in manager:
         "    private final Map<UUID, Long> lastSyncByPlayer = new HashMap<>();", 1)
 
 if "this.regions = new WeatherRegionManager(server, cfg);" not in manager:
-    constructor_match = re.search(
-        r'(?m)^\\s*this\\.stateFile\\s*=\\s*server\\.[^\\n]*resolve\\("eastweather_state\\.json"\\);',
-        manager
-    )
-    if constructor_match is None:
-        raise SystemExit("Could not find WeatherManager state path constructor anchor; inspect remapped WeatherManager.java")
-    manager = manager[:constructor_match.end()] + "\\n        this.regions = new WeatherRegionManager(server, cfg);" + manager[constructor_match.end():]
+    constructor_anchor = "        this.server = server;"
+    if constructor_anchor not in manager:
+        raise SystemExit("Could not find WeatherManager server assignment for region initialization")
+    manager = manager.replace(constructor_anchor,
+        constructor_anchor + "\\n        this.regions = new WeatherRegionManager(server, cfg);", 1)
 
 accessor_anchor = "    public WeatherConfig config() {"
 if "public WeatherRegionManager regions()" not in manager:
