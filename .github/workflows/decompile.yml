@@ -1,0 +1,64 @@
+name: Decompile East Weather JARs
+
+on:
+  push:
+    paths:
+      - ".github/workflows/decompile.yml"
+      - "east-weather-1.1.1-multi-weather.jar"
+      - "east-weather-multi-weather-1.1.1-bundle.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Decompile server and client JARs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reconstructed/server/src/main/java reconstructed/server/src/main/resources
+          mkdir -p reconstructed/client/src/main/java reconstructed/client/src/main/resources
+          unzip -p east-weather-multi-weather-1.1.1-bundle.zip east-weather-client-1.1.0.jar > /tmp/east-weather-client.jar
+          curl --fail --location --silent --show-error \
+            https://repo.maven.apache.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar \
+            --output /tmp/cfr.jar
+          java -jar /tmp/cfr.jar east-weather-1.1.1-multi-weather.jar \
+            --outputdir reconstructed/server/src/main/java
+          java -jar /tmp/cfr.jar /tmp/east-weather-client.jar \
+            --outputdir reconstructed/client/src/main/java
+          unzip -p east-weather-1.1.1-multi-weather.jar fabric.mod.json \
+            > reconstructed/server/src/main/resources/fabric.mod.json
+          unzip -p /tmp/east-weather-client.jar fabric.mod.json \
+            > reconstructed/client/src/main/resources/fabric.mod.json
+          cp east-weather-1.1.1-multi-weather.jar reconstructed/
+          cp /tmp/east-weather-client.jar reconstructed/
+          cat > reconstructed/RECOVERY-NOTES.md <<'EOF'
+          # East Weather source recovery
+
+          These Java files were decompiled from the published 1.1.1 server JAR and 1.1.0 client JAR.
+          They are reconstructed source, not the original source tree. Original Gradle configuration,
+          comments, exact formatting, and any source-only files were not present in the JARs.
+          The project still needs its Fabric Loom build configuration reconstructed and compilation
+          verified before these files should be treated as a working source release.
+          EOF
+          (cd reconstructed && zip -qr ../east-weather-decompiled-source.zip .)
+
+      - name: Upload recovered sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: east-weather-decompiled-source
+          path: east-weather-decompiled-source.zip
+          if-no-files-found: error
+          retention-days: 14
