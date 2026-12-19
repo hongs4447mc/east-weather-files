@@ -103,21 +103,26 @@ jobs:
           # depend on a client-command module that is no longer present in this API.
           client_initializer = root / "client/src/main/java/eastsmp/weather/client/EastWeatherClient.java"
           client_text = client_initializer.read_text()
-          client_text = client_text.replace(
-              "import com.mojang.brigadier.builder.LiteralArgumentBuilder;\n", ""
-          ).replace(
-              "import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;\n", ""
-          ).replace(
-              "import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;\n", ""
-          ).replace(
-              "import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;\n", ""
-          )
-          client_text = re.sub(
-              r"\s*ClientCommandRegistrationCallback\.EVENT\.register\(.*?\);\s*",
-              "\n",
-              client_text,
-              flags=re.DOTALL
-          )
+          # Strip the optional diagnostic command as one complete Java statement.
+          # Weather sync and rendering continue through networking and tick events.
+          start = client_text.find("        ClientCommandRegistrationCallback.EVENT.register(")
+          if start >= 0:
+              end_marker = "        })));"
+              end = client_text.find(end_marker, start)
+              if end < 0:
+                  raise RuntimeError("Could not find the end of the client debug command")
+              client_text = client_text[:start] + client_text[end + len(end_marker):]
+          removed_imports = {
+              "import com.mojang.brigadier.builder.LiteralArgumentBuilder;",
+              "import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;",
+              "import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;",
+              "import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;",
+              "import net.minecraft.text.Text;",
+          }
+          client_text = "\n".join(
+              line for line in client_text.splitlines()
+              if line.strip() not in removed_imports
+          ) + "\n"
           client_initializer.write_text(client_text)
 
           # Fabric's play payload registry is now named clientboundPlay.
