@@ -242,6 +242,32 @@ if "WeatherRegionCommands.register(d);" not in commands:
     commands = commands.replace(anchor, "        d.register(f);\n        WeatherRegionCommands.register(d);\n    }\n\n    private static LiteralArgumentBuilder<" + anchor.split("LiteralArgumentBuilder<", 1)[1], 1)
 commands_path.write_text(commands)
 
+# Restore generic payload and precipitation types lost by decompilation.
+client_path = root / "client/src/main/java/eastsmp/weather/client/EastWeatherClient.java"
+mixin_path = root / "client/src/main/java/eastsmp/weather/client/mixin/WeatherRenderingMixin.java"
+client_source = client_path.read_text()
+client_source = client_source.replace(
+    "ClientWeatherState.apply(payload)",
+    "ClientWeatherState.apply((WeatherSyncPayload) payload)"
+)
+if "import eastsmp.weather.net.WeatherSyncPayload;" not in client_source:
+    client_source = client_source.replace(
+        "import eastsmp.weather.client.ClientWeatherState;",
+        "import eastsmp.weather.client.ClientWeatherState;\\nimport eastsmp.weather.net.WeatherSyncPayload;"
+    )
+client_path.write_text(client_source)
+
+mixin_source = mixin_path.read_text()
+mixin_source = mixin_source.replace(
+    "cir.setReturnValue((Object)Biome.Precipitation.SNOW)",
+    "cir.setReturnValue(Biome.Precipitation.SNOW)"
+)
+mixin_source = mixin_source.replace(
+    "cir.setReturnValue((Object)Biome.Precipitation.RAIN)",
+    "cir.setReturnValue(Biome.Precipitation.RAIN)"
+)
+mixin_path.write_text(mixin_source)
+
 shutil.copy2(region_source, manager_path.parent / "WeatherRegionManager.java")
 shutil.copy2(region_commands_source, manager_path.parent / "WeatherRegionCommands.java")
 print("Patched mapped East Weather sources with named weather regions and per-player regional weather.")
