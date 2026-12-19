@@ -21,10 +21,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: east-weather-1.2.0-region-weather
-          path: \${{ runner.temp }}/east-weather-input
-          repository: \${{ github.repository }}
+          path: ${{ runner.temp }}/east-weather-input
+          repository: ${{ github.repository }}
           run-id: 50531654690
-          github-token: \${{ github.token }}
+          github-token: ${{ github.token }}
 
       - name: Extract the reconstructed 1.21.11 source project
         shell: bash
@@ -40,7 +40,7 @@ jobs:
           java-version: "21"
 
       - name: Migrate server and client source from Yarn to Mojang mappings
-        working-directory: \${{ runner.temp }}/east-weather-project
+        working-directory: ${{ runner.temp }}/east-weather-project
         shell: bash
         run: |
           set -euo pipefail
@@ -147,11 +147,11 @@ jobs:
           gradle-version: "9.4.1"
 
       - name: Generate Gradle 9.4.1 wrapper
-        working-directory: \${{ runner.temp }}/east-weather-project
+        working-directory: ${{ runner.temp }}/east-weather-project
         run: gradle wrapper --gradle-version 9.4.1
 
       - name: Compile server and client for Minecraft 26.1.2
-        working-directory: \${{ runner.temp }}/east-weather-project
+        working-directory: ${{ runner.temp }}/east-weather-project
         run: ./gradlew --no-daemon --stacktrace :server:build :client:build
 
       - name: Package JARs and migrated source
@@ -199,10 +199,10 @@ jobs:
         with:
           name: east-weather-26.1.2
           path: |
-            \${{ runner.temp }}/east-weather-26.1.2-output/east-weather-1.3.0.jar
-            \${{ runner.temp }}/east-weather-26.1.2-output/east-weather-client-1.3.0.jar
-            \${{ runner.temp }}/east-weather-26.1.2-output/east-weather-1.3.0-source.zip
-            \${{ runner.temp }}/east-weather-26.1.2-output/east-weather-26.1.2-bundle.zip
-            \${{ runner.temp }}/east-weather-26.1.2-output/INSTALL.txt
+            ${{ runner.temp }}/east-weather-26.1.2-output/east-weather-1.3.0.jar
+            ${{ runner.temp }}/east-weather-26.1.2-output/east-weather-client-1.3.0.jar
+            ${{ runner.temp }}/east-weather-26.1.2-output/east-weather-1.3.0-source.zip
+            ${{ runner.temp }}/east-weather-26.1.2-output/east-weather-26.1.2-bundle.zip
+            ${{ runner.temp }}/east-weather-26.1.2-output/INSTALL.txt
           if-no-files-found: error
           retention-days: 14
