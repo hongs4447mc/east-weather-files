@@ -89,6 +89,24 @@ jobs:
               lines.append(prefix + value)
           properties.write_text("\n".join(lines) + "\n")
 
+          # 26.1.2 moves vanilla weather parameter control from ServerLevel to MinecraftServer.
+          manager = root / "server/src/main/java/eastsmp/weather/server/WeatherManager.java"
+          manager_text = manager.read_text()
+          manager_text = manager_text.replace(
+              "this.server.getOverworld().setWeatherParameters(",
+              "this.server.setWeatherParameters("
+          )
+          manager.write_text(manager_text)
+
+          # Fabric's play payload registry is now named clientboundPlay.
+          initializer = root / "server/src/main/java/eastsmp/weather/EastWeather.java"
+          initializer_text = initializer.read_text().replace(
+              "PayloadTypeRegistry.playS2C()",
+              "PayloadTypeRegistry.clientboundPlay()"
+          )
+          initializer.write_text(initializer_text)
+
+
           for module in ("server", "client"):
               build = root / module / "build.gradle"
               text = build.read_text()
