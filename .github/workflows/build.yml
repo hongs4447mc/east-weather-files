@@ -45,6 +45,11 @@ jobs:
           unzip -p "$WORK/yarn.jar" mappings/mappings.tiny > "$WORK/mappings.tiny"
 
           curl --fail --location --silent --show-error \
+            "https://maven.fabricmc.net/net/fabricmc/intermediary/1.21.11/intermediary-1.21.11-v2.jar" \
+            --output "$WORK/intermediary.jar"
+          unzip -p "$WORK/intermediary.jar" mappings/mappings.tiny > "$WORK/intermediary.tiny"
+
+          curl --fail --location --silent --show-error \
             "https://maven.fabricmc.net/net/fabricmc/tiny-remapper/0.14.1/tiny-remapper-0.14.1-fat.jar" \
             --output "$WORK/tiny-remapper.jar"
           curl --fail --location --silent --show-error \
@@ -67,7 +72,7 @@ jobs:
 
           java -jar "$WORK/tiny-remapper.jar" \
             "$WORK/minecraft-client.jar" "$WORK/minecraft-client-intermediary.jar" \
-            "$WORK/mappings.tiny" official intermediary
+            "$WORK/intermediary.tiny" official intermediary
           java -jar "$WORK/tiny-remapper.jar" \
             "$WORK/minecraft-server.jar" "$WORK/minecraft-server-intermediary.jar" \
             "$WORK/mappings.tiny" official intermediary
