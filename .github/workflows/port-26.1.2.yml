@@ -119,7 +119,7 @@ jobs:
           if start >= 0:
               # The optional debug command is the final statement in this initializer.
               # Keep the method and class closing braces, dropping only that last statement.
-              end = client_text.rfind("\\n    }")
+              end = client_text.rfind("\n    }")
               if end < start:
                   raise RuntimeError("Could not safely isolate the final client debug command")
               client_text = client_text[:start].rstrip() + client_text[end:]
@@ -184,7 +184,7 @@ jobs:
               )
               if module == "client":
                   text = text.replace("evaluationDependsOn(':server')", "")
-                  text = "\\n".join(
+                  text = "\n".join(
                       line for line in text.splitlines()
                       if "compileOnly project(':server')" not in line
                   ) + "\\n"
