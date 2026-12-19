@@ -104,17 +104,17 @@ jobs:
           client_initializer = root / "client/src/main/java/eastsmp/weather/client/EastWeatherClient.java"
           client_text = client_initializer.read_text()
           client_text = client_text.replace(
-              "import com.mojang.brigadier.builder.LiteralArgumentBuilder;\\n", ""
+              "import com.mojang.brigadier.builder.LiteralArgumentBuilder;\n", ""
           ).replace(
-              "import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;\\n", ""
+              "import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;\n", ""
           ).replace(
-              "import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;\\n", ""
+              "import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;\n", ""
           ).replace(
-              "import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;\\n", ""
+              "import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;\n", ""
           )
           client_text = re.sub(
-              r"\\s*ClientCommandRegistrationCallback\\.EVENT\\.register\\(.*?\\);\\s*",
-              "\\n",
+              r"\s*ClientCommandRegistrationCallback\.EVENT\.register\(.*?\);\s*",
+              "\n",
               client_text,
               flags=re.DOTALL
           )
