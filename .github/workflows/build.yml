@@ -96,6 +96,7 @@ jobs:
           set -euo pipefail
           PROJECT="$RUNNER_TEMP/east-weather-build/project"
           mkdir -p "$RUNNER_TEMP/east-weather-build/wrapper-seed"
+          printf "plugins {}\\n" > "$RUNNER_TEMP/east-weather-build/wrapper-seed/build.gradle"
           cd "$RUNNER_TEMP/east-weather-build/wrapper-seed"
           gradle wrapper --gradle-version 9.2.1
           mkdir -p "$PROJECT/gradle"
