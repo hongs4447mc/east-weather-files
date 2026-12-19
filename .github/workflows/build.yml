@@ -75,7 +75,7 @@ jobs:
             "$WORK/intermediary.tiny" official intermediary
           java -jar "$WORK/tiny-remapper.jar" \
             "$WORK/minecraft-server.jar" "$WORK/minecraft-server-intermediary.jar" \
-            "$WORK/mappings.tiny" official intermediary
+            "$WORK/intermediary.tiny" official intermediary
 
           unzip -p east-weather-multi-weather-1.1.1-bundle.zip east-weather-client-1.1.0.jar \
             > "$WORK/east-weather-client.jar"
