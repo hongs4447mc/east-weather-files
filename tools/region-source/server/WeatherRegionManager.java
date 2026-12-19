@@ -166,7 +166,8 @@ public final class WeatherRegionManager {
         if (effect != null) {
             long now = System.currentTimeMillis();
             effect.endAtMs = now + seconds * 1000L;
-            effect.rampDownMs = Math.max(0, config.type(type).rampDownSec) * 1000L;
+            effect.rampDownMs = Math.min(seconds * 1000L,
+                    Math.max(0, config.type(type).rampDownSec) * 1000L);
         }
         save();
         return null;
@@ -176,19 +177,23 @@ public final class WeatherRegionManager {
     public synchronized float[] merge(ServerWorld world, BlockPos pos, float[] global, long nowMs) {
         float[] result = global.clone();
         String dimension = world.getRegistryKey().getValue().toString();
-        double forcedRain = 0.0;
-        double forcedSnow = 0.0;
-        double forcedBlizzard = 0.0;
+        float[] forcedValues = new float[WeatherType.ALL.length];
 
         for (Region region : regions.values()) {
             if (!region.dimension.equals(dimension) || !region.contains(pos)) continue;
             applyEffects(region.weather, result, nowMs);
-            applyEffects(region.forced, result, nowMs);
-            forcedRain = Math.max(forcedRain, effectIntensity(region.forced.get(WeatherType.RAIN.name()), nowMs));
-            forcedSnow = Math.max(forcedSnow, effectIntensity(region.forced.get(WeatherType.SNOW.name()), nowMs));
-            forcedBlizzard = Math.max(forcedBlizzard, effectIntensity(region.forced.get(WeatherType.BLIZZARD.name()), nowMs));
+            collectForcedEffects(region.forced, forcedValues, nowMs);
         }
 
+        // Forced effects replace the same global or normal regional weather type.
+        for (WeatherType type : WeatherType.ALL) {
+            float forcedValue = forcedValues[type.ordinal()];
+            if (forcedValue > 0.003f) result[type.ordinal()] = forcedValue;
+        }
+
+        double forcedRain = forcedValues[WeatherType.RAIN.ordinal()];
+        double forcedSnow = forcedValues[WeatherType.SNOW.ordinal()];
+        double forcedBlizzard = forcedValues[WeatherType.BLIZZARD.ordinal()];
         // Forced precipitation replaces conflicting rain/snow/blizzard weather inside the region.
         double snowPrecipitation = Math.max(forcedSnow, forcedBlizzard);
         if (forcedRain > 0.003 && forcedRain >= snowPrecipitation) {
@@ -235,6 +240,15 @@ public final class WeatherRegionManager {
             double value = effectIntensity(entry.getValue(), nowMs);
             int index = type.ordinal();
             output[index] = (float) Math.max(output[index], value);
+        }
+    }
+
+    private static void collectForcedEffects(Map<String, Effect> effects, float[] forcedValues, long nowMs) {
+        for (Map.Entry<String, Effect> entry : effects.entrySet()) {
+            WeatherType type = WeatherType.parse(entry.getKey());
+            if (type == null || type == WeatherType.CLEAR) continue;
+            int index = type.ordinal();
+            forcedValues[index] = (float) Math.max(forcedValues[index], effectIntensity(entry.getValue(), nowMs));
         }
     }
 
