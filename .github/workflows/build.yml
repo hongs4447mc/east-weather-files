@@ -1,0 +1,268 @@
+name: Build East Weather 1.2.0
+
+on:
+  push:
+    paths:
+      - ".github/workflows/build.yml"
+      - "tools/**"
+      - "east-weather-1.1.1-multi-weather.jar"
+      - "east-weather-multi-weather-1.1.1-bundle.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.2.1"
+
+      - name: Remap and decompile recovered JARs
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/east-weather-build"
+          PROJECT="$WORK/project"
+          mkdir -p "$PROJECT/server/src/main/java" "$PROJECT/server/src/main/resources" \
+                   "$PROJECT/client/src/main/java" "$PROJECT/client/src/main/resources"
+
+          curl --fail --location --silent --show-error \
+            "https://maven.fabricmc.net/net/fabricmc/yarn/1.21.11+build.4/yarn-1.21.11+build.4-v2.jar" \
+            --output "$WORK/yarn.jar"
+          unzip -p "$WORK/yarn.jar" mappings/mappings.tiny > "$WORK/mappings.tiny"
+
+          curl --fail --location --silent --show-error \
+            "https://maven.fabricmc.net/net/fabricmc/tiny-remapper/0.14.1/tiny-remapper-0.14.1-fat.jar" \
+            --output "$WORK/tiny-remapper.jar"
+          curl --fail --location --silent --show-error \
+            "https://repo.maven.apache.org/maven2/org/benf/cfr/0.152/cfr-0.152.jar" \
+            --output "$WORK/cfr.jar"
+
+          unzip -p east-weather-multi-weather-1.1.1-bundle.zip east-weather-client-1.1.0.jar \
+            > "$WORK/east-weather-client.jar"
+
+          java -jar "$WORK/tiny-remapper.jar" \
+            east-weather-1.1.1-multi-weather.jar "$WORK/server-named.jar" \
+            "$WORK/mappings.tiny" intermediary named --mixin
+          java -jar "$WORK/tiny-remapper.jar" \
+            "$WORK/east-weather-client.jar" "$WORK/client-named.jar" \
+            "$WORK/mappings.tiny" intermediary named --mixin
+
+          java -jar "$WORK/cfr.jar" "$WORK/server-named.jar" \
+            --outputdir "$PROJECT/server/src/main/java"
+          java -jar "$WORK/cfr.jar" "$WORK/client-named.jar" \
+            --outputdir "$PROJECT/client/src/main/java"
+
+          unzip -p "$WORK/server-named.jar" fabric.mod.json \
+            > "$PROJECT/server/src/main/resources/fabric.mod.json"
+          unzip -p "$WORK/client-named.jar" fabric.mod.json \
+            > "$PROJECT/client/src/main/resources/fabric.mod.json"
+          unzip -p "$WORK/client-named.jar" eastweather.client.mixins.json \
+            > "$PROJECT/client/src/main/resources/eastweather.client.mixins.json"
+
+          mkdir -p "$PROJECT/recovered-binaries"
+          cp east-weather-1.1.1-multi-weather.jar "$PROJECT/recovered-binaries/"
+          cp "$WORK/east-weather-client.jar" "$PROJECT/recovered-binaries/east-weather-client-1.1.0.jar"
+
+          python3 - "$PROJECT" <<'PY'
+          import json, pathlib, sys
+          project = pathlib.Path(sys.argv[1])
+          for relative in ("server/src/main/resources/fabric.mod.json", "client/src/main/resources/fabric.mod.json"):
+              path = project / relative
+              data = json.loads(path.read_text())
+              data["version"] = "${version}"
+              path.write_text(json.dumps(data, indent=2) + "\n")
+          PY
+
+      - name: Add regional weather system
+        run: python3 tools/patch_source.py "$RUNNER_TEMP/east-weather-build/project"
+
+      - name: Create Fabric Loom project
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$RUNNER_TEMP/east-weather-build/project"
+          cat > "$PROJECT/settings.gradle" <<'EOF_SETTINGS'
+          pluginManagement {
+              repositories {
+                  maven { url = 'https://maven.fabricmc.net/' }
+                  gradlePluginPortal()
+              }
+          }
+          rootProject.name = 'east-weather'
+          include 'server', 'client'
+          EOF_SETTINGS
+
+          cat > "$PROJECT/build.gradle" <<'EOF_ROOT'
+          plugins {
+              id 'fabric-loom' version '1.14.7' apply false
+          }
+          EOF_ROOT
+
+          cat > "$PROJECT/gradle.properties" <<'EOF_PROPERTIES'
+          org.gradle.jvmargs=-Xmx3G
+          org.gradle.parallel=true
+          org.gradle.caching=true
+          minecraft_version=1.21.11
+          yarn_mappings=1.21.11+build.4
+          loader_version=0.19.4
+          fabric_api_version=0.141.7+1.21.11
+          mod_version=1.2.0
+          maven_group=eastsmp.weather
+          EOF_PROPERTIES
+
+          cat > "$PROJECT/server/build.gradle" <<'EOF_SERVER'
+          plugins {
+              id 'fabric-loom'
+          }
+          version = project.mod_version
+          group = project.maven_group
+          base { archivesName = 'east-weather' }
+          repositories {
+              mavenCentral()
+              maven { url = 'https://maven.fabricmc.net/' }
+          }
+          dependencies {
+              minecraft "com.mojang:minecraft:${project.minecraft_version}"
+              mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+              modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+              modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+          }
+          processResources {
+              inputs.property 'version', project.version
+              filesMatching('fabric.mod.json') { expand 'version': project.version }
+          }
+          java {
+              toolchain { languageVersion = JavaLanguageVersion.of(21) }
+              withSourcesJar()
+          }
+          tasks.withType(JavaCompile).configureEach {
+              options.release = 21
+              options.encoding = 'UTF-8'
+          }
+          EOF_SERVER
+
+          cat > "$PROJECT/client/build.gradle" <<'EOF_CLIENT'
+          plugins {
+              id 'fabric-loom'
+          }
+          version = project.mod_version
+          group = project.maven_group
+          base { archivesName = 'east-weather-client' }
+          repositories {
+              mavenCentral()
+              maven { url = 'https://maven.fabricmc.net/' }
+          }
+          dependencies {
+              minecraft "com.mojang:minecraft:${project.minecraft_version}"
+              mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+              modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+              modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+              modImplementation project(path: ':server', configuration: 'namedElements')
+          }
+          processResources {
+              inputs.property 'version', project.version
+              filesMatching('fabric.mod.json') { expand 'version': project.version }
+          }
+          java {
+              toolchain { languageVersion = JavaLanguageVersion.of(21) }
+              withSourcesJar()
+          }
+          tasks.withType(JavaCompile).configureEach {
+              options.release = 21
+              options.encoding = 'UTF-8'
+          }
+          EOF_CLIENT
+
+          cat > "$PROJECT/README.md" <<'EOF_README'
+          # East Weather 1.2.0 (reconstructed source)
+
+          Reconstructed from the published East Weather 1.1.1 server JAR and 1.1.0 client JAR.
+          The original source tree and Gradle files were unavailable. The Java classes are remapped and decompiled,
+          then integrated into a Fabric Loom project. This is recovered source, not the original source tree.
+
+          Build with Java 21:
+          ```bash
+          ./gradlew build
+          ```
+
+          Install east-weather-1.2.0.jar on the server. The optional east-weather-client-1.2.0.jar provides
+          the existing fog and enhanced precipitation rendering on clients.
+          EOF_README
+
+          cd "$PROJECT"
+          gradle wrapper --gradle-version 9.2.1
+
+      - name: Compile server and client mods
+        working-directory: ${{ runner.temp }}/east-weather-build/project
+        run: ./gradlew --no-daemon :server:build :client:build
+
+      - name: Package JARs, source and bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$RUNNER_TEMP/east-weather-build/project"
+          OUT="$RUNNER_TEMP/east-weather-build/output"
+          mkdir -p "$OUT"
+          cp "$PROJECT/server/build/libs/east-weather-1.2.0.jar" "$OUT/"
+          cp "$PROJECT/client/build/libs/east-weather-client-1.2.0.jar" "$OUT/"
+          (cd "$PROJECT" && zip -qr "$OUT/east-weather-1.2.0-source.zip" \
+            settings.gradle build.gradle gradle.properties gradlew gradlew.bat gradle server client recovered-binaries README.md \
+            -x '*/build/*' '*/.gradle/*')
+          cat > "$OUT/INSTALL.txt" <<'EOF_INSTALL'
+          East Weather 1.2.0 - Minecraft 1.21.11 / Fabric / Java 21
+
+          Install east-weather-1.2.0.jar on the server.
+          Install east-weather-client-1.2.0.jar on clients that need the enhanced fog and precipitation renderer.
+
+          Create a named area:
+            /weatherregion pos1 ~ ~ ~
+            /weatherregion pos2 ~50 ~30 ~50
+            /weatherregion create village
+
+          Control effects:
+            /weatherregion village weather snow on
+            /weatherregion village force fog on
+            /weatherregion village intensity snow 80
+            /weatherregion village duration snow 10m
+            /weatherregion village force fog off
+            /weatherregion village weather snow off
+
+          Manage areas:
+            /weatherregion village info
+            /weatherregion village rename town
+            /weatherregion village clear
+            /weatherregion list
+            /weatherregion delete village
+
+          Normal regional effects use their configured duration. Forced effects remain active until switched off.
+          Regions are dimension-specific and saved in eastweather_regions.json in the world save.
+          EOF_INSTALL
+          (cd "$OUT" && zip -q east-weather-1.2.0-bundle.zip \
+            east-weather-1.2.0.jar east-weather-client-1.2.0.jar east-weather-1.2.0-source.zip INSTALL.txt)
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: east-weather-1.2.0-region-weather
+          path: |
+            ${{ runner.temp }}/east-weather-build/output/east-weather-1.2.0.jar
+            ${{ runner.temp }}/east-weather-build/output/east-weather-client-1.2.0.jar
+            ${{ runner.temp }}/east-weather-build/output/east-weather-1.2.0-source.zip
+            ${{ runner.temp }}/east-weather-build/output/east-weather-1.2.0-bundle.zip
+            ${{ runner.temp }}/east-weather-build/output/INSTALL.txt
+          if-no-files-found: error
+          retention-days: 14
