@@ -140,7 +140,7 @@ new_broadcast = """    private void broadcast(long now) {
                         if (!fire[i] || playerIntensities[i] <= 0.003f || this.exposure(world, player) <= 0.25
                                 || i == WeatherType.RAIN.ordinal() && (moddedClient
                                 || this.precipAt(world, player) != Biome.Precipitation.NONE)) continue;
-                        this.playAmbient(player, i);
+                        this.playAmbient(player, i, playerIntensities[i]);
                     }
                 }
             }
@@ -169,6 +169,19 @@ manager = manager.replace(
     "if (this.sounds[i] == null || (this.cur[i] < 0.05f\n"
     "                    && !this.regions.hasActiveType(t, System.currentTimeMillis()))\n"
     "                    || now - this.nextSound[i] < 0L) continue;"
+)
+
+manager = manager.replace(
+    "private void playAmbient(ServerPlayerEntity p, int i)",
+    "private void playAmbient(ServerPlayerEntity p, int i, float intensity)"
+)
+manager = manager.replace(
+    "private void playAmbient(class_3222 p, int i)",
+    "private void playAmbient(class_3222 p, int i, float intensity)"
+)
+manager = manager.replace(
+    "(0.3 + 0.7 * (double)this.cur[i])",
+    "(0.3 + 0.7 * (double)intensity)"
 )
 
 manager = manager.replace("private void spawnWeatherParticles(ServerWorld w, ServerPlayerEntity p, int stagger, boolean clientAddon)",
