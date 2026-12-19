@@ -32,7 +32,7 @@ if "this.regions = new WeatherRegionManager(server, cfg);" not in manager:
     if constructor_anchor not in manager:
         raise SystemExit("Could not find WeatherManager server assignment for region initialization")
     manager = manager.replace(constructor_anchor,
-        constructor_anchor + "\\n        this.regions = new WeatherRegionManager(server, cfg);", 1)
+        constructor_anchor + "\n        this.regions = new WeatherRegionManager(server, cfg);", 1)
 
 accessor_anchor = "    public WeatherConfig config() {"
 if "public WeatherRegionManager regions()" not in manager:
