@@ -209,7 +209,7 @@ manager = manager[:join_start] + """    public void onJoin(ServerPlayerEntity pl
         UUID playerId = player.getUuid();
         boolean globalDimension = this.dimOn(player.getEntityWorld());
         float[] baseIntensities = globalDimension ? this.cur : new float[this.cur.length];
-        float[] local = this.regions.merge((ServerWorld) player.getWorld(), player.getBlockPos(), baseIntensities,
+        float[] local = this.regions.merge(player.getEntityWorld(), player.getBlockPos(), baseIntensities,
                 System.currentTimeMillis());
         Atmosphere localAtmosphere = this.computeAtmosphere(local);
         if (ServerPlayNetworking.canSend(player, WeatherSyncPayload.ID)) {
