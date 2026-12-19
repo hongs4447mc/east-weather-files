@@ -184,6 +184,12 @@ manager = manager.replace(
     "(0.3 + 0.7 * (double)intensity)"
 )
 
+# CFR can widen the generic sound-event argument to Object; restore its mapped type.
+manager = manager.replace(
+    "Registries.SOUND_EVENT.getEntry((Object)this.sounds[i])",
+    "Registries.SOUND_EVENT.getEntry(this.sounds[i])"
+)
+
 manager = manager.replace("private void spawnWeatherParticles(ServerWorld w, ServerPlayerEntity p, int stagger, boolean clientAddon)",
                           "private void spawnWeatherParticles(ServerWorld w, ServerPlayerEntity p, int stagger, boolean clientAddon, float[] intensities)")
 manager = manager.replace("private void spawnWeatherParticles(class_3218 w, class_3222 p, int stagger, boolean clientAddon)",
@@ -201,7 +207,7 @@ if join_start < 0 or leave_end < 0:
     raise SystemExit("Could not isolate join/leave callbacks")
 manager = manager[:join_start] + """    public void onJoin(ServerPlayerEntity player) {
         UUID playerId = player.getUuid();
-        boolean globalDimension = this.dimOn(player.getWorld());
+        boolean globalDimension = this.dimOn(player.getEntityWorld());
         float[] baseIntensities = globalDimension ? this.cur : new float[this.cur.length];
         float[] local = this.regions.merge((ServerWorld) player.getWorld(), player.getBlockPos(), baseIntensities,
                 System.currentTimeMillis());
