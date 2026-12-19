@@ -24,7 +24,7 @@ jobs:
           path: \${{ runner.temp }}/east-weather-input
           repository: \${{ github.repository }}
           run-id: 50531654690
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: \${{ github.token }}
 
       - name: Extract the reconstructed 1.21.11 source project
         shell: bash
