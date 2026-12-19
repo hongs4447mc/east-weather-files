@@ -93,7 +93,7 @@ jobs:
           manager = root / "server/src/main/java/eastsmp/weather/server/WeatherManager.java"
           manager_text = manager.read_text()
           manager_text = manager_text.replace(
-              "this.server.getOverworld().setWeatherParameters(",
+              "this.server.overworld().setWeatherParameters(",
               "this.server.setWeatherParameters("
           )
           manager.write_text(manager_text)
