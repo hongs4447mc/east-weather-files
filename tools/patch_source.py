@@ -130,7 +130,9 @@ new_broadcast = """    private void broadcast(long now) {
                     this.spawnWeatherParticles(world, player, moddedClient ? 1 : stagger, moddedClient,
                             playerIntensities);
                 }
-                this.updateRain(world, player, moddedClient, playerIntensities);
+                if (world.getRegistryKey() == World.OVERWORLD) {
+                    this.updateRain(world, player, moddedClient, playerIntensities);
+                }
 
                 if (fire != null) {
                     for (int i = 0; i < fire.length; i++) {
