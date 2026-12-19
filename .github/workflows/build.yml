@@ -95,6 +95,12 @@ jobs:
         run: |
           set -euo pipefail
           PROJECT="$RUNNER_TEMP/east-weather-build/project"
+          mkdir -p "$RUNNER_TEMP/east-weather-build/wrapper-seed"
+          cd "$RUNNER_TEMP/east-weather-build/wrapper-seed"
+          gradle wrapper --gradle-version 9.2.1
+          mkdir -p "$PROJECT/gradle"
+          cp -a gradle/wrapper "$PROJECT/gradle/"
+          cp gradlew gradlew.bat "$PROJECT/"
           cat > "$PROJECT/settings.gradle" <<'EOF_SETTINGS'
           pluginManagement {
               repositories {
@@ -206,8 +212,6 @@ jobs:
           the existing fog and enhanced precipitation rendering on clients.
           EOF_README
 
-          cd "$PROJECT"
-          gradle wrapper --gradle-version 9.2.1
 
       - name: Compile server and client mods
         working-directory: ${{ runner.temp }}/east-weather-build/project
