@@ -171,7 +171,10 @@ jobs:
               mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
               modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
               modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-              modImplementation project(path: ':server', configuration: 'namedElements')
+              compileOnly files(project(':server').layout.buildDirectory.dir('classes/java/main'))
+          }
+          tasks.named('compileJava') {
+              dependsOn ':server:compileJava'
           }
           processResources {
               inputs.property 'version', project.version
