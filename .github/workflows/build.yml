@@ -166,6 +166,7 @@ jobs:
           plugins {
               id 'fabric-loom'
           }
+          evaluationDependsOn(':server')
           version = project.mod_version
           group = project.maven_group
           base { archivesName = 'east-weather-client' }
