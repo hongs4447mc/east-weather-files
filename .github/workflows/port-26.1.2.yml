@@ -183,8 +183,7 @@ jobs:
               )
               if module == "client":
                   text = text.replace("evaluationDependsOn(':server')", "")
-                  text = re.sub(r"^\\s*compileOnly project\\(':server'\\)\\s*\\n", "",
-                                text, flags=re.MULTILINE)
+                  text = text.replace("    compileOnly project(':server')\\n", "")
               build.write_text(text)
 
           for relative in (
