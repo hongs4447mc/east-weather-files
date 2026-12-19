@@ -44,10 +44,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon :server:migrateMappings \
+          # The client module has an evaluation dependency on the server module.
+          # Migrate the client first, while the server still compiles against Yarn.
+          ./gradlew --no-daemon :client:migrateMappings \
             --mappings "net.minecraft:mappings:1.21.11" \
             --overrideInputsIHaveABackup
-          ./gradlew --no-daemon :client:migrateMappings \
+          # Migrate the server last so no later task tries to compile its newly renamed
+          # source with the old Yarn dependency configuration.
+          ./gradlew --no-daemon :server:migrateMappings \
             --mappings "net.minecraft:mappings:1.21.11" \
             --overrideInputsIHaveABackup
 
