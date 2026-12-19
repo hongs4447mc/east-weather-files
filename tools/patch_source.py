@@ -225,3 +225,5 @@ commands_path.write_text(commands)
 shutil.copy2(region_source, manager_path.parent / "WeatherRegionManager.java")
 shutil.copy2(region_commands_source, manager_path.parent / "WeatherRegionCommands.java")
 print("Patched mapped East Weather sources with named weather regions and per-player regional weather.")
+
+# Build workflow trigger: regional weather source is ready for compilation.
