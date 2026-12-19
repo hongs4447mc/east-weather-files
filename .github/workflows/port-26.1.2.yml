@@ -98,6 +98,28 @@ jobs:
           )
           manager.write_text(manager_text)
 
+          # The optional client debug command used the old Fabric client-command API.
+          # It is diagnostic only; remove it on 26.1.2 rather than making the renderer
+          # depend on a client-command module that is no longer present in this API.
+          client_initializer = root / "client/src/main/java/eastsmp/weather/client/EastWeatherClient.java"
+          client_text = client_initializer.read_text()
+          client_text = client_text.replace(
+              "import com.mojang.brigadier.builder.LiteralArgumentBuilder;\\n", ""
+          ).replace(
+              "import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;\\n", ""
+          ).replace(
+              "import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;\\n", ""
+          ).replace(
+              "import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;\\n", ""
+          )
+          client_text = re.sub(
+              r"\\s*ClientCommandRegistrationCallback\\.EVENT\\.register\\(.*?\\);\\s*",
+              "\\n",
+              client_text,
+              flags=re.DOTALL
+          )
+          client_initializer.write_text(client_text)
+
           # Fabric's play payload registry is now named clientboundPlay.
           initializer = root / "server/src/main/java/eastsmp/weather/EastWeather.java"
           initializer_text = initializer.read_text().replace(
